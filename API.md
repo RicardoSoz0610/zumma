@@ -100,12 +100,12 @@ New codes can appear. Treat an unknown code as a general failure and show `failu
 |---|---|---|
 | `external_id` | Yes | 1 to 255 characters |
 | `merchant` | Yes | 1 to 255 characters |
-| `amount` | Yes | Integer greater than 0, in cents. `1249.90` is rejected |
+| `amount` | Yes | Integer in cents, from 1 to 99999999999. `1249.90` is rejected |
 | `currency` | No | Default `mxn` |
 | `date` | Yes | `YYYY-MM-DD`, not in the future |
 | `metadata` | No | Up to 50 keys. Keys up to 40 characters, values up to 500. No personal or fiscal data |
 
-Returns `201` with the expense, or `200` with the original if you already sent it. Unknown parameters are rejected, so a typo never goes unnoticed.
+Returns `201` with the expense, or `200` with the original if you already sent it. A different `metadata` does not count as different data, and the original keeps its own. Unknown parameters are rejected, so a typo never goes unnoticed.
 
 ### Correct an expense
 
@@ -182,14 +182,14 @@ Use your system's ID for the expense. A ticket number alone is not enough, becau
 
 Use `type` and `code` in your logic. `message` is for people and can change.
 
-| HTTP | `type` | When | Retry? |
-|---|---|---|---|
-| `400` | `invalid_request_error` | A parameter is missing or wrong. See `param` | No. Fix it |
-| `401` | `invalid_request_error` | The key is missing, wrong or revoked | No |
-| `404` | `invalid_request_error` | It does not exist, or it is not yours | No |
-| `409` | `idempotency_error` | Same `external_id`, different data | No. Fix it |
-| `429` | `invalid_request_error` | Too many requests | Yes, after `Retry-After` seconds |
-| `5xx` | `api_error` | Our problem | Yes |
+| HTTP | `type` | `code` | When | Retry? |
+|---|---|---|---|---|
+| `400` | `invalid_request_error` | `parameter_missing`, `parameter_unknown`, `parameter_invalid`, `parameter_invalid_integer`, `json_invalid`, `body_invalid` | A parameter is missing or wrong. See `param` | No. Fix it |
+| `401` | `invalid_request_error` | `api_key_invalid` | The key is missing, wrong or revoked | No |
+| `404` | `invalid_request_error` | `resource_missing` | It does not exist, or it is not yours | No |
+| `409` | `idempotency_error` | `external_id_reused` | Same `external_id`, different data | No. Fix it |
+| `429` | `invalid_request_error` | `rate_limited` | Too many requests | Yes, after `Retry-After` seconds |
+| `5xx` | `api_error` | `internal_error`, `service_unavailable` | Our problem | Yes |
 
 For `429`, `5xx` and timeouts, wait 1 s, 2 s, 4 s and so on, up to 1 minute, plus a small random time.
 

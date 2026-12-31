@@ -1,5 +1,6 @@
 from functools import lru_cache
 
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -10,6 +11,10 @@ class Settings(BaseSettings):
 
     database_url: str
     db_pool_size: int = 5
+
+    # Only the worker and the admin commands need these two.
+    webhook_encryption_key: SecretStr | None = None
+    allow_local_webhooks: bool = False
 
 
 @lru_cache

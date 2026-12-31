@@ -4,6 +4,7 @@ import os
 from collections.abc import AsyncIterator, Iterator
 from uuid import UUID, uuid4
 
+import httpx
 import pytest
 from alembic import command
 from alembic.config import Config
@@ -12,6 +13,8 @@ from sqlalchemy import create_engine, insert, make_url, text
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
 from app import tables
+from app.admin import create_company
+from app.api import app as api
 from app.config import get_settings
 
 ENV = {**dotenv_values(".env"), **os.environ}
@@ -94,3 +97,33 @@ async def acme(owner) -> UUID:
 @pytest.fixture
 async def globex(owner) -> UUID:
     return await add_company(owner, "Globex")
+
+
+@pytest.fixture
+async def acme_key(owner) -> str:
+    async with owner.begin() as connection:
+        return (await connection.run_sync(create_company, "Acme", None))["api_key"]
+
+
+@pytest.fixture
+async def globex_key(owner) -> str:
+    async with owner.begin() as connection:
+        return (await connection.run_sync(create_company, "Globex", None))["api_key"]
+
+
+@pytest.fixture
+async def client(owner) -> AsyncIterator[httpx.AsyncClient]:
+    """The public API, connected with the `app` role."""
+    async with (
+        api.router.lifespan_context(api),
+        httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=api), base_url="http://test"
+        ) as http_client,
+    ):
+        yield http_client
+
+
+@pytest.fixture
+def acme_api(client, acme_key) -> httpx.AsyncClient:
+    client.headers["Authorization"] = f"Bearer {acme_key}"
+    return client

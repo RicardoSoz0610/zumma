@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help up down clean logs test smoke lint
+.PHONY: help up down clean logs company test smoke lint
 
 help: ## Show the commands
 	@grep -E '^[a-z0-9]+:.*##' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "make %-8s %s\n", $$1, $$2}'
@@ -10,7 +10,7 @@ help: ## Show the commands
 up: .env ## Start everything
 	docker compose build api
 	docker compose up --detach --wait db
-	docker compose run --rm migrate
+	docker compose run --rm admin alembic upgrade head
 	docker compose up --detach --wait api internal worker
 
 down: ## Stop everything and keep the data
@@ -21,6 +21,10 @@ clean: ## Stop everything and delete the data
 
 logs: ## Follow the logs
 	docker compose logs --follow
+
+company: ## Create a client: make company NAME=Acme WEBHOOK_URL=https://...
+	@docker compose run --rm admin python -m app.admin create-company \
+		--name "$(NAME)" --webhook-url "$(WEBHOOK_URL)"
 
 test: .env ## Run all the tests against a real PostgreSQL
 	docker compose up --detach --wait db

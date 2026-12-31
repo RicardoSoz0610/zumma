@@ -29,18 +29,19 @@ services:
       timeout: 3s
       retries: 30
 
-  # The only process that connects as the owner of the tables. It runs once and exits.
-  migrate:
+  # Migrations and client management. The only one that connects as the owner of the tables.
+  admin:
     <<: *app
     profiles: [tools]
-    command: alembic upgrade head
     environment:
       DATABASE_URL: postgresql+psycopg://zumma:${POSTGRES_PASSWORD}@db:5432/zumma
+      WEBHOOK_ENCRYPTION_KEY: ${WEBHOOK_ENCRYPTION_KEY}
+      ALLOW_LOCAL_WEBHOOKS: ${ALLOW_LOCAL_WEBHOOKS}
 
   api:
     <<: *app
     build: .
-    command: uvicorn app.api:app --host 0.0.0.0 --port 8000
+    command: uvicorn app.api:app --host 0.0.0.0 --port 8000 --no-access-log
     environment:
       DATABASE_URL: postgresql+psycopg://app:${APP_DB_PASSWORD}@db:5432/zumma
     ports: ["127.0.0.1:8000:8000"]
@@ -52,7 +53,7 @@ services:
 
   internal:
     <<: *app
-    command: uvicorn app.internal:app --host 0.0.0.0 --port 8000
+    command: uvicorn app.internal:app --host 0.0.0.0 --port 8000 --no-access-log
     environment:
       DATABASE_URL: postgresql+psycopg://invoicing:${INVOICING_DB_PASSWORD}@db:5432/zumma
     ports: ["127.0.0.1:8001:8000"]

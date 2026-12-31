@@ -14,8 +14,10 @@ def create_engine() -> AsyncEngine:
         settings.database_url,
         pool_size=settings.db_pool_size,
         max_overflow=0,  # A hard cap, so all instances together stay under the database limit.
+        pool_timeout=5,
         pool_pre_ping=True,
-        connect_args={"connect_timeout": 5},
+        hide_parameters=True,  # Errors never show merchants or amounts.
+        connect_args={"connect_timeout": 5, "options": "-c statement_timeout=10000"},
     )
 
 
