@@ -7,14 +7,17 @@ Companies send us their employees' expenses, and we tell them when each one is i
 
 ## Run it
 
-You need Docker with Compose 2.24 or newer, and Make. The tests also need [uv](https://docs.astral.sh/uv/).
+You need:
+
+- Docker with Compose 2.24 or newer, and Make. On Windows, use WSL 2.
+- [uv](https://docs.astral.sh/uv/getting-started/installation/), only for the tests. It installs the right Python by itself.
 
 ```bash
 make up      # Starts everything
 make demo    # Shows the whole flow, with a client that retries and goes down (about 1 minute)
 ```
 
-The first command also creates `.env` from `.env.example`, which has values only for local use.
+The first command also creates `.env` from `.env.example`, which has values only for local use. If a port is already in use, change it in `.env`.
 
 | Command | What it does |
 |---|---|
@@ -41,6 +44,15 @@ curl localhost:8000/v1/expenses -H "Authorization: Bearer <api_key>"
 curl localhost:8000/v1/events -H "Authorization: Bearer <api_key>"
 ```
 
+### Try it with Postman
+
+1. Run `make up` and `make company NAME=Acme`.
+2. In Postman, import the two files of [`postman/`](postman).
+3. Choose the environment **Zumma local** and paste `api_key` and `company_id`.
+4. Send the requests in order, or run the whole collection. Each one checks its own answer.
+
+### Addresses
+
 | Address | Service |
 |---|---|
 | `localhost:8000` | `api`, the public one. Interactive docs in `/docs` |
@@ -59,7 +71,8 @@ curl localhost:8000/v1/events -H "Authorization: Bearer <api_key>"
 | `app/admin.py` | Create clients, and create or revoke keys |
 | `migrations/` | Tables, permissions of each role and Row-Level Security |
 | `local/` | The invoicing process, the client's server and the demo |
-| `tests/`, `e2e/` | Tests |
+| `tests/`, `e2e/` | Tests of each part, and of the whole system |
+| `postman/` | Collection and environment to try the API |
 
 ## Build order
 

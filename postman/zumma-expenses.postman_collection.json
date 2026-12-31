@@ -1,0 +1,952 @@
+{
+  "info": {
+    "name": "Zumma Expenses API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Run `make up` and `make company NAME=Acme`. Copy api_key and company_id to the environment \"Zumma local\". Then run the requests in order, or the whole collection."
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{api_key}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "external_id",
+      "value": ""
+    },
+    {
+      "key": "failing_external_id",
+      "value": ""
+    },
+    {
+      "key": "expense_id",
+      "value": ""
+    },
+    {
+      "key": "failing_expense_id",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Health",
+      "item": [
+        {
+          "name": "api",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Answers 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{api_url}}/health",
+              "host": [
+                "{{api_url}}"
+              ],
+              "path": [
+                "health"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "internal",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Answers 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{internal_url}}/health",
+              "host": [
+                "{{internal_url}}"
+              ],
+              "path": [
+                "health"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Send expenses",
+      "item": [
+        {
+          "name": "Create an expense",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// A new ID each time, so the collection can run again.",
+                  "pm.collectionVariables.set(\"external_id\", \"EXP-\" + Date.now());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Answers 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"status is received\", () => pm.expect(pm.response.json().status).to.eql(\"received\"));",
+                  "if (pm.response.code === 201) pm.collectionVariables.set(\"expense_id\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{api_url}}/v1/expenses",
+              "host": [
+                "{{api_url}}"
+              ],
+              "path": [
+                "v1",
+                "expenses"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"external_id\": \"{{external_id}}\",\n  \"merchant\": \"Office Depot\",\n  \"amount\": 124990,\n  \"currency\": \"mxn\",\n  \"date\": \"2026-12-30\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Send it again: same expense",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Answers 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"It is the original\", () => pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get(\"expense_id\")));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{api_url}}/v1/expenses",
+              "host": [
+                "{{api_url}}"
+              ],
+              "path": [
+                "v1",
+                "expenses"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"external_id\": \"{{external_id}}\",\n  \"merchant\": \"Office Depot\",\n  \"amount\": 124990,\n  \"currency\": \"mxn\",\n  \"date\": \"2026-12-30\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Same ID, other amount: conflict",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Answers 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"error.code is external_id_reused\", () => pm.expect(pm.response.json().error.code).to.eql(\"external_id_reused\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{api_url}}/v1/expenses",
+              "host": [
+                "{{api_url}}"
+              ],
+              "path": [
+                "v1",
+                "expenses"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"external_id\": \"{{external_id}}\",\n  \"merchant\": \"Office Depot\",\n  \"amount\": 999,\n  \"currency\": \"mxn\",\n  \"date\": \"2026-12-30\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Amount with decimals: rejected",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Answers 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"error.param is amount\", () => pm.expect(pm.response.json().error.param).to.eql(\"amount\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{api_url}}/v1/expenses",
+              "host": [
+                "{{api_url}}"
+              ],
+              "path": [
+                "v1",
+                "expenses"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"external_id\": \"EXP-DECIMALS\",\n  \"merchant\": \"Office Depot\",\n  \"amount\": 1249.9,\n  \"currency\": \"mxn\",\n  \"date\": \"2026-12-30\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Wrong key: rejected",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Answers 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{api_url}}/v1/expenses",
+              "host": [
+                "{{api_url}}"
+              ],
+              "path": [
+                "v1",
+                "expenses"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"external_id\": \"EXP-KEY\",\n  \"merchant\": \"Office Depot\",\n  \"amount\": 124990,\n  \"currency\": \"mxn\",\n  \"date\": \"2026-12-30\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "zk_wrong",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create an expense that will fail",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// A new ID each time, so the collection can run again.",
+                  "pm.collectionVariables.set(\"failing_external_id\", \"EXP-FAIL-\" + Date.now());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Answers 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) pm.collectionVariables.set(\"failing_expense_id\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{api_url}}/v1/expenses",
+              "host": [
+                "{{api_url}}"
+              ],
+              "path": [
+                "v1",
+                "expenses"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"external_id\": \"{{failing_external_id}}\",\n  \"merchant\": \"Unknown Store\",\n  \"amount\": 5000,\n  \"currency\": \"mxn\",\n  \"date\": \"2026-12-30\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Read expenses",
+      "item": [
+        {
+          "name": "Retrieve one",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Answers 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{api_url}}/v1/expenses/{{expense_id}}",
+              "host": [
+                "{{api_url}}"
+              ],
+              "path": [
+                "v1",
+                "expenses",
+                "{{expense_id}}"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "List",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Answers 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"object is list\", () => pm.expect(pm.response.json().object).to.eql(\"list\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{api_url}}/v1/expenses?limit=2",
+              "host": [
+                "{{api_url}}"
+              ],
+              "path": [
+                "v1",
+                "expenses"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "2"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Find by external_id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Answers 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Finds one\", () => pm.expect(pm.response.json().data).to.have.length(1));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{api_url}}/v1/expenses?external_id={{external_id}}",
+              "host": [
+                "{{api_url}}"
+              ],
+              "path": [
+                "v1",
+                "expenses"
+              ],
+              "query": [
+                {
+                  "key": "external_id",
+                  "value": "{{external_id}}"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Does not exist",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Answers 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{api_url}}/v1/expenses/exp_00000000000000000000000000000000",
+              "host": [
+                "{{api_url}}"
+              ],
+              "path": [
+                "v1",
+                "expenses",
+                "exp_00000000000000000000000000000000"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Unknown filter: rejected",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Answers 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"error.code is parameter_unknown\", () => pm.expect(pm.response.json().error.code).to.eql(\"parameter_unknown\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{api_url}}/v1/expenses?statsu=failed",
+              "host": [
+                "{{api_url}}"
+              ],
+              "path": [
+                "v1",
+                "expenses"
+              ],
+              "query": [
+                {
+                  "key": "statsu",
+                  "value": "failed"
+                }
+              ]
+            },
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Report results (internal)",
+      "description": "Only the invoicing process calls these. `make invoice` does the same for every waiting expense.",
+      "item": [
+        {
+          "name": "Processing",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Answers 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"status is processing\", () => pm.expect(pm.response.json().status).to.eql(\"processing\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{internal_url}}/internal/v1/expenses/{{expense_id}}/status",
+              "host": [
+                "{{internal_url}}"
+              ],
+              "path": [
+                "internal",
+                "v1",
+                "expenses",
+                "{{expense_id}}",
+                "status"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"company_id\": \"{{company_id}}\",\n  \"status\": \"processing\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Invoiced",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Answers 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"status is invoiced\", () => pm.expect(pm.response.json().status).to.eql(\"invoiced\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{internal_url}}/internal/v1/expenses/{{expense_id}}/status",
+              "host": [
+                "{{internal_url}}"
+              ],
+              "path": [
+                "internal",
+                "v1",
+                "expenses",
+                "{{expense_id}}",
+                "status"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"company_id\": \"{{company_id}}\",\n  \"status\": \"invoiced\",\n  \"invoice_id\": \"inv_123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Invoiced again: nothing changes",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Answers 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"status is invoiced\", () => pm.expect(pm.response.json().status).to.eql(\"invoiced\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{internal_url}}/internal/v1/expenses/{{expense_id}}/status",
+              "host": [
+                "{{internal_url}}"
+              ],
+              "path": [
+                "internal",
+                "v1",
+                "expenses",
+                "{{expense_id}}",
+                "status"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"company_id\": \"{{company_id}}\",\n  \"status\": \"invoiced\",\n  \"invoice_id\": \"inv_123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Failed after invoiced: conflict",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Answers 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"error.code is status_conflict\", () => pm.expect(pm.response.json().error.code).to.eql(\"status_conflict\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{internal_url}}/internal/v1/expenses/{{expense_id}}/status",
+              "host": [
+                "{{internal_url}}"
+              ],
+              "path": [
+                "internal",
+                "v1",
+                "expenses",
+                "{{expense_id}}",
+                "status"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"company_id\": \"{{company_id}}\",\n  \"status\": \"failed\",\n  \"failure_code\": \"merchant_not_found\",\n  \"failure_message\": \"Check the merchant's name.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "The other one: processing",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Answers 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{internal_url}}/internal/v1/expenses/{{failing_expense_id}}/status",
+              "host": [
+                "{{internal_url}}"
+              ],
+              "path": [
+                "internal",
+                "v1",
+                "expenses",
+                "{{failing_expense_id}}",
+                "status"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"company_id\": \"{{company_id}}\",\n  \"status\": \"processing\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "The other one: failed",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Answers 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"failure_code is merchant_not_found\", () => pm.expect(pm.response.json().failure_code).to.eql(\"merchant_not_found\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{internal_url}}/internal/v1/expenses/{{failing_expense_id}}/status",
+              "host": [
+                "{{internal_url}}"
+              ],
+              "path": [
+                "internal",
+                "v1",
+                "expenses",
+                "{{failing_expense_id}}",
+                "status"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"company_id\": \"{{company_id}}\",\n  \"status\": \"failed\",\n  \"failure_code\": \"merchant_not_found\",\n  \"failure_message\": \"Check the merchant's name.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Read results",
+      "item": [
+        {
+          "name": "List events",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Answers 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"The newest is the failed one\", () => pm.expect(pm.response.json().data[0].related_object.id).to.eql(pm.collectionVariables.get(\"failing_expense_id\")));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{api_url}}/v1/events",
+              "host": [
+                "{{api_url}}"
+              ],
+              "path": [
+                "v1",
+                "events"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Only invoiced",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Answers 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"data[0].type is expense.invoiced\", () => pm.expect(pm.response.json().data[0].type).to.eql(\"expense.invoiced\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{api_url}}/v1/events?type=expense.invoiced",
+              "host": [
+                "{{api_url}}"
+              ],
+              "path": [
+                "v1",
+                "events"
+              ],
+              "query": [
+                {
+                  "key": "type",
+                  "value": "expense.invoiced"
+                }
+              ]
+            },
+            "description": ""
+          }
+        }
+      ]
+    }
+  ]
+}

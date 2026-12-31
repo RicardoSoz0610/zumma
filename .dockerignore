@@ -1,7 +1,8 @@
 .git
 .venv
-.env
+.env*
 **/__pycache__
 *.md
 tests
 e2e
+postman

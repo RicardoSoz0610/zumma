@@ -41,8 +41,8 @@ e2e: .env ## Test everything from zero while we break it (about 80 seconds)
 	uv run python e2e/run.py
 
 smoke: ## Check that the running services answer
-	curl --fail --silent --show-error http://localhost:8000/health && echo " api"
-	curl --fail --silent --show-error http://localhost:8001/health && echo " internal"
+	curl --fail --silent --show-error http://$$(docker compose port api 8000)/health && echo " api"
+	curl --fail --silent --show-error http://$$(docker compose port internal 8000)/health && echo " internal"
 	docker compose ps --status running --services | grep -qx worker && echo "running worker"
 
 lint: ## Check style
