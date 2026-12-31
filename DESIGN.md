@@ -177,7 +177,7 @@ The `events` table is the queue. There is no second system to keep in sync with 
 - **Success** is any `2xx` within 5 seconds.
 - **Retries** wait 1 min, 5 min, 30 min, 2 h, 6 h, 12 h, 24 h and 24 h: almost 3 days. After the last retry, or 3 days in total, we mark the event `exhausted` and alert our team. The client catches up with `GET /v1/events`.
 - **Isolation:** the worker sends at most 10 webhooks at the same time per client. One slow client cannot delay the others.
-- **Pause:** after 10 failures in a row we pause that client. While paused, we send one event per minute as a probe, and the rest wait without using their retries. The first `2xx` ends the pause. Without this, one round of 50,000 events against a dead server takes 7 hours of timeouts (10 at a time, 5 seconds each). With the server back at 200 ms per webhook, the same events take about 17 minutes.
+- **Pause:** after 10 failures in a row we pause that client. While paused, we send one event per minute as a probe, and the rest wait without using their retries. The first `2xx` ends the pause, and everything that was waiting for a retry becomes due at once. Without this, one round of 50,000 events against a dead server takes 7 hours of timeouts (10 at a time, 5 seconds each). With the server back at 200 ms per webhook, we measured 44 per second in local: the same events take about 20 minutes.
 - **No open transaction** while we wait for the client's server.
 
 For each client with free slots, the worker claims due events by moving their next attempt one minute forward:
@@ -187,7 +187,8 @@ UPDATE events
 SET attempts = attempts + 1, next_attempt_at = now() + interval '1 minute'
 WHERE id IN (
   SELECT id FROM events
-  WHERE company_id = :company_id AND delivery = 'pending' AND next_attempt_at <= now()
+  WHERE company_id = :company_id AND delivery = 'pending'
+    AND next_attempt_at <= now() AND expires_at > now()
   ORDER BY next_attempt_at
   LIMIT :free_slots
   FOR UPDATE SKIP LOCKED
@@ -231,7 +232,7 @@ Asking for another company's expense returns `404`, so we don't reveal that it e
 - **Webhooks we send:** signed with HMAC-SHA256 over timestamp and body. They carry only our own IDs and the event type, no fiscal data. `external_id` is not included, because it can contain a merchant and ticket number.
 - **Webhook signing secrets:** we need the original value to sign, so a hash is not enough. They are encrypted in `companies`, and the encryption key lives in Secret Manager. A new client needs no deploy.
 - **Our own secrets:** the encryption key and database passwords live in Secret Manager, and Cloud Run passes them as environment variables. In local they come from a `.env` file that is not in git, so the code is the same.
-- **Webhook URLs:** the client chooses them, so they could point to our own network. We accept only HTTPS, block private IPs when we connect, and don't follow redirects. A setting that is off by default allows the local test receiver.
+- **Webhook URLs:** the client chooses them, so they could point to our own network. We accept only HTTPS, block private IPs, and don't follow redirects. We connect to the same IP we checked, so the name cannot change to a private one in between. Only IPv4 for now. A setting that is off by default allows the local test receiver.
 - **Logs:** our own IDs only. No `external_id`, merchants, amounts or keys. Cloud Run's automatic request logs include the full URL, and `external_id` can be a filter there, so we exclude them for `api` and write our own.
 - **Infrastructure:** private IP for Cloud SQL, encrypted connections, Secret Manager, one service account per service with minimum permissions.
 

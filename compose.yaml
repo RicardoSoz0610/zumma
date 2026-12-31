@@ -74,6 +74,35 @@ services:
     command: python -m app.worker
     environment:
       DATABASE_URL: postgresql+psycopg://delivery:${DELIVERY_DB_PASSWORD}@db:5432/zumma
+      WEBHOOK_ENCRYPTION_KEY: ${WEBHOOK_ENCRYPTION_KEY}
+      ALLOW_LOCAL_WEBHOOKS: ${ALLOW_LOCAL_WEBHOOKS}
+
+  # Plays the part of the client's server.
+  receiver:
+    <<: *app
+    profiles: [tools]
+    command: uvicorn local.receiver:app --host 0.0.0.0 --port 9000 --no-access-log
+    ports: ["127.0.0.1:9000:9000"]
+    volumes: ["./local:/srv/local:ro"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:9000/received')"]
+      interval: 1s
+      timeout: 5s
+      retries: 15
+
+  # Shows the whole flow, step by step.
+  demo:
+    <<: *app
+    profiles: [tools]
+    command: python -m local.demo
+    environment:
+      DATABASE_URL: postgresql+psycopg://zumma:${POSTGRES_PASSWORD}@db:5432/zumma
+      WEBHOOK_ENCRYPTION_KEY: ${WEBHOOK_ENCRYPTION_KEY}
+      ALLOW_LOCAL_WEBHOOKS: "true"
+      API_URL: http://api:8000
+      INTERNAL_URL: http://internal:8000
+      RECEIVER_URL: http://receiver:9000
+    volumes: ["./local:/srv/local:ro"]
 
 volumes:
   db-data:

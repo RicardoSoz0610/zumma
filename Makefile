@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help up down clean logs company invoice test smoke lint
+.PHONY: help up down clean logs company invoice demo test smoke lint
 
 help: ## Show the commands
 	@grep -E '^[a-z0-9]+:.*##' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "make %-8s %s\n", $$1, $$2}'
@@ -14,10 +14,10 @@ up: .env ## Start everything
 	docker compose up --detach --wait api internal worker
 
 down: ## Stop everything and keep the data
-	docker compose down
+	docker compose --profile tools down
 
 clean: ## Stop everything and delete the data
-	docker compose down --volumes
+	docker compose --profile tools down --volumes
 
 logs: ## Follow the logs
 	docker compose logs --follow
@@ -28,6 +28,10 @@ company: ## Create a client: make company NAME=Acme WEBHOOK_URL=https://...
 
 invoice: ## Simulate the invoicing process on every waiting expense
 	@docker compose run --rm invoicing
+
+demo: up ## Show the whole flow, with a client that goes down (about 1 minute)
+	docker compose up --detach --wait receiver
+	@docker compose run --rm demo
 
 test: .env ## Run all the tests against a real PostgreSQL
 	docker compose up --detach --wait db
