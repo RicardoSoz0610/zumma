@@ -8,7 +8,7 @@ import time
 from fastapi import FastAPI, Request, Response
 
 app = FastAPI()
-state = {"secret": "", "up": True, "received": [], "rejected": 0}
+state = {"secret": "", "up": True, "received": [], "rejected": 0, "down_after": None}
 
 
 def is_valid(raw_body: bytes, header: str, secret: str, tolerance: int = 300) -> bool:
@@ -32,15 +32,17 @@ async def webhook(request: Request) -> Response:
     if not is_valid(body, request.headers.get("Zumma-Signature", ""), state["secret"]):
         return Response(status_code=401)
     state["received"].append(json.loads(body))
+    if len(state["received"]) == state["down_after"]:
+        state["up"] = False
     return Response(status_code=204)
 
 
 @app.post("/control")
 async def control(request: Request) -> Response:
-    """Starts again with `secret`, or changes `up`."""
+    """Starts again with `secret`, changes `up`, or goes down after a number of webhooks."""
     changes = await request.json()
     if "secret" in changes:
-        state.update(received=[], rejected=0)
+        state.update(received=[], rejected=0, down_after=None)
     state.update(changes)
     return Response(status_code=204)
 

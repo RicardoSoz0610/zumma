@@ -93,6 +93,10 @@ def received() -> list[dict]:
     return httpx.get(f"{RECEIVER}/received").json()["events"]
 
 
+def rejected() -> int:
+    return httpx.get(f"{RECEIVER}/received").json()["rejected"]
+
+
 def main() -> None:
     step("Starting everything from zero")
     compose("build", "api")
@@ -101,7 +105,8 @@ def main() -> None:
     compose("up", "--detach", "--wait", *SERVICES)
     acme = Client("Acme", "http://receiver:9000/webhooks")
     globex = Client("Globex", "http://receiver:9999/nobody-listens-here")
-    control = {"secret": acme.webhook_secret, "up": True}
+    # It goes down by itself, so the test does not depend on how fast the worker is.
+    control = {"secret": acme.webhook_secret, "up": True, "down_after": 10}
     httpx.post(f"{RECEIVER}/control", json=control).raise_for_status()
 
     step("Acme sends 100 expenses 3 times each, 20 at once, and we kill the API in the middle")
@@ -122,22 +127,16 @@ def main() -> None:
     with ThreadPoolExecutor(10) as pool:
         list(pool.map(globex.send, range(30)))
 
-    step("We invoice them, kill the worker, turn off Acme's server and restart the database")
+    step("We invoice them, Acme's server goes down, we kill the worker and restart the database")
     invoicing = subprocess.Popen(
         [*COMPOSE, "run", "--rm", "invoicing"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
     )
-    until(lambda: len(received()) >= 10, 30, "the first webhooks arrived")
+    until(lambda: rejected() > 0, 30, "a webhook failed")
     compose("kill", "worker")
-    httpx.post(f"{RECEIVER}/control", json={"up": False}).raise_for_status()
-    check(len(received()) < 100, "the worker died with webhooks waiting")
+    check(len(received()) == 10, "the worker died with webhooks waiting")
     check(invoicing.wait(60) == 0, "the invoicing process finished without the worker")
     compose("up", "--detach", "worker")
     compose("restart", "db")
-
-    def rejected() -> int:
-        return httpx.get(f"{RECEIVER}/received").json()["rejected"]
-
-    until(lambda: rejected() >= 10, 30, "the worker came back and tried")
     step("Acme's server is back. The pause and the first retry last 1 minute")
     httpx.post(f"{RECEIVER}/control", json={"up": True}).raise_for_status()
     until(lambda: len({e["id"] for e in received()}) == 100, 150, "Acme received every webhook")
