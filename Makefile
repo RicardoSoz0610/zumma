@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help up down clean logs company test smoke lint
+.PHONY: help up down clean logs company invoice test smoke lint
 
 help: ## Show the commands
 	@grep -E '^[a-z0-9]+:.*##' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "make %-8s %s\n", $$1, $$2}'
@@ -25,6 +25,9 @@ logs: ## Follow the logs
 company: ## Create a client: make company NAME=Acme WEBHOOK_URL=https://...
 	@docker compose run --rm admin python -m app.admin create-company \
 		--name "$(NAME)" --webhook-url "$(WEBHOOK_URL)"
+
+invoice: ## Simulate the invoicing process on every waiting expense
+	@docker compose run --rm invoicing
 
 test: .env ## Run all the tests against a real PostgreSQL
 	docker compose up --detach --wait db

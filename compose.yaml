@@ -38,6 +38,16 @@ services:
       WEBHOOK_ENCRYPTION_KEY: ${WEBHOOK_ENCRYPTION_KEY}
       ALLOW_LOCAL_WEBHOOKS: ${ALLOW_LOCAL_WEBHOOKS}
 
+  # Plays the part of the invoicing process.
+  invoicing:
+    <<: *app
+    profiles: [tools]
+    command: python -m local.simulate_invoicing
+    environment:
+      DATABASE_URL: postgresql+psycopg://zumma:${POSTGRES_PASSWORD}@db:5432/zumma
+      INTERNAL_URL: http://internal:8000
+    volumes: ["./local:/srv/local:ro"]
+
   api:
     <<: *app
     build: .

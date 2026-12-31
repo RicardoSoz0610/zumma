@@ -69,6 +69,8 @@ def from_validation(error: RequestValidationError) -> ApiError:
 
     if kind == "json_invalid":
         return ApiError(400, "json_invalid", "The body is not valid JSON.")
+    if param is None and kind == "value_error":
+        return ApiError(400, "body_invalid", f"{problem['msg'].removeprefix('Value error, ')}.")
     if param is None:
         return ApiError(
             400, "body_invalid", "Send a JSON object with Content-Type: application/json."

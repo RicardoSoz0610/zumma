@@ -14,6 +14,7 @@ from pydantic import (
     Field,
     PlainSerializer,
     StrictInt,
+    model_validator,
 )
 from sqlalchemy import Row
 
@@ -54,6 +55,9 @@ Timestamp = Annotated[
     PlainSerializer(lambda value: value.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")),
 ]
 Status = Literal["received", "processing", "invoiced", "failed"]
+
+
+ResultType = Literal["expense.invoiced", "expense.failed"]
 
 
 class ExpenseCreate(BaseModel):
@@ -110,11 +114,64 @@ class ExpenseListParams(ListParams):
     external_id: Text | None = None
 
 
+class EventListParams(ListParams):
+    type: ResultType | None = None
+
+
 class Page[Item](BaseModel):
     object: Literal["list"] = "list"
     url: str
     has_more: bool
     data: list[Item]
+
+
+class RelatedObject(BaseModel):
+    id: str
+    type: Literal["expense"] = "expense"
+    url: str
+
+
+class Event(BaseModel):
+    """It has only our own IDs, so it carries no fiscal data."""
+
+    id: str
+    object: Literal["event"] = "event"
+    type: ResultType
+    created: Timestamp
+    related_object: RelatedObject
+
+    @classmethod
+    def from_row(cls, row: Row) -> "Event":
+        expense_id = expense_public_id(row.expense_id)
+        return cls(
+            id=f"evt_{row.id.hex}",
+            type=row.type,
+            created=row.created_at,
+            related_object=RelatedObject(id=expense_id, url=f"/v1/expenses/{expense_id}"),
+        )
+
+
+class StatusChange(BaseModel):
+    """What the invoicing process sends. It never reaches clients as it is."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    company_id: UUID
+    status: Literal["processing", "invoiced", "failed"]
+    invoice_id: Name | None = None
+    failure_code: Annotated[str, Field(pattern=r"^[a-z_]{1,64}$")] | None = None
+    failure_message: Name | None = None
+
+    @model_validator(mode="after")
+    def check_details(self) -> "StatusChange":
+        if (self.status == "invoiced") != (self.invoice_id is not None):
+            raise ValueError("invoice_id goes with invoiced, and only with it")
+        for detail in (self.failure_code, self.failure_message):
+            if (self.status == "failed") != (detail is not None):
+                raise ValueError(
+                    "failure_code and failure_message go with failed, and only with it"
+                )
+        return self
 
 
 def expense_public_id(expense_id: UUID) -> str:

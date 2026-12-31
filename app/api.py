@@ -6,8 +6,9 @@ from fastapi import APIRouter, Query, Response
 
 from app.auth import CompanyId
 from app.errors import ErrorBody
+from app.events import list_events
 from app.expenses import create_expense, get_expense, list_expenses
-from app.schemas import Expense, ExpenseCreate, ExpenseListParams, Page
+from app.schemas import Event, EventListParams, Expense, ExpenseCreate, ExpenseListParams, Page
 from app.service import Engine, create_service
 
 router = APIRouter(prefix="/v1", responses={"4XX": {"model": ErrorBody}})
@@ -37,6 +38,14 @@ async def get_expenses(
 @router.get("/expenses/{expense_id}")
 async def get_one_expense(company_id: CompanyId, engine: Engine, expense_id: str) -> Expense:
     return Expense.from_row(await get_expense(engine, company_id, expense_id))
+
+
+@router.get("/events")
+async def get_events(
+    company_id: CompanyId, engine: Engine, params: Annotated[EventListParams, Query()]
+) -> Page[Event]:
+    rows, has_more = await list_events(engine, company_id, params)
+    return Page(url="/v1/events", has_more=has_more, data=[Event.from_row(row) for row in rows])
 
 
 app = create_service("Expenses API")

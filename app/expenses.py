@@ -55,6 +55,11 @@ async def create_expense(
     return original, False
 
 
+def expense_missing() -> ApiError:
+    """The same answer for an expense of another company, so we don't reveal that it exists."""
+    return ApiError(404, "resource_missing", "There is no expense with this id.")
+
+
 async def get_expense(engine: AsyncEngine, company_id: UUID, public_id: str) -> Row:
     async with company_transaction(engine, company_id) as connection:
         expense = (
@@ -66,8 +71,7 @@ async def get_expense(engine: AsyncEngine, company_id: UUID, public_id: str) -> 
             )
         ).one_or_none()
     if expense is None:
-        # The same answer for an expense of another company, so we don't reveal that it exists.
-        raise ApiError(404, "resource_missing", "There is no expense with this id.")
+        raise expense_missing()
     return expense
 
 

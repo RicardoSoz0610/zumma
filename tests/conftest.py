@@ -16,6 +16,7 @@ from app import tables
 from app.admin import create_company
 from app.api import app as api
 from app.config import get_settings
+from app.internal import app as internal
 
 ENV = {**dotenv_values(".env"), **os.environ}
 MAIN_URL = make_url(ENV["DATABASE_URL"])
@@ -127,3 +128,12 @@ async def client(owner) -> AsyncIterator[httpx.AsyncClient]:
 def acme_api(client, acme_key) -> httpx.AsyncClient:
     client.headers["Authorization"] = f"Bearer {acme_key}"
     return client
+
+
+@pytest.fixture
+async def internal_api(invoicing_role) -> AsyncIterator[httpx.AsyncClient]:
+    """The private service, connected with the `invoicing` role."""
+    internal.state.engine = invoicing_role
+    transport = httpx.ASGITransport(app=internal)
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as http_client:
+        yield http_client
