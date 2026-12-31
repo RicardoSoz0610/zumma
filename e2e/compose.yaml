@@ -1,0 +1,10 @@
+# Other ports, so `make e2e` never touches what `make up` started.
+services:
+  db:
+    ports: !override ["127.0.0.1:15440:5432"]
+  api:
+    ports: !override ["127.0.0.1:18000:8000"]
+  internal:
+    ports: !override ["127.0.0.1:18001:8000"]
+  receiver:
+    ports: !override ["127.0.0.1:19000:9000"]

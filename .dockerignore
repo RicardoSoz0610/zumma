@@ -4,3 +4,4 @@
 **/__pycache__
 *.md
 tests
+e2e

@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help up down clean logs company invoice demo test smoke lint
+.PHONY: help up down clean logs company invoice demo test e2e smoke lint
 
 help: ## Show the commands
 	@grep -E '^[a-z0-9]+:.*##' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "make %-8s %s\n", $$1, $$2}'
@@ -36,6 +36,9 @@ demo: up ## Show the whole flow, with a client that goes down (about 1 minute)
 test: .env ## Run all the tests against a real PostgreSQL
 	docker compose up --detach --wait db
 	uv run pytest
+
+e2e: .env ## Test everything from zero while we break it (about 80 seconds)
+	uv run python e2e/run.py
 
 smoke: ## Check that the running services answer
 	curl --fail --silent --show-error http://localhost:8000/health && echo " api"
