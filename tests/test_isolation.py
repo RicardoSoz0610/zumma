@@ -10,9 +10,9 @@ from sqlalchemy import insert, select, text, update
 from sqlalchemy.exc import IntegrityError, ProgrammingError
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
-from app import tables
-from app.db import company_transaction
-from app.tables import api_keys, companies, events, expenses
+from app.common import tables
+from app.common.db import company_transaction
+from app.common.tables import api_keys, companies, events, expenses
 from tests.conftest import role_url
 
 

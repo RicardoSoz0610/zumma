@@ -15,12 +15,12 @@ import pytest
 from sqlalchemy import func, insert, select, update
 from sqlalchemy.exc import OperationalError
 
-import app.webhooks
+import app.webhooks.sender
 import app.worker
 from app.admin import create_company
-from app.deliveries import RETRY_DELAYS, claim_due, exhaust_expired
-from app.tables import companies, events, expenses
-from app.webhooks import NotDelivered, WebhookSender
+from app.common.tables import companies, events, expenses
+from app.webhooks.deliveries import RETRY_DELAYS, claim_due, exhaust_expired
+from app.webhooks.sender import NotDelivered, WebhookSender
 from app.worker import Worker
 
 
@@ -388,7 +388,7 @@ async def test_does_not_follow_redirects():
 
 
 async def test_a_server_that_answers_drop_by_drop_times_out(monkeypatch):
-    monkeypatch.setattr(app.webhooks, "TIMEOUT_SECONDS", 0.3)
+    monkeypatch.setattr(app.webhooks.sender, "TIMEOUT_SECONDS", 0.3)
     server, _ = await answer([b"H", b"T", b"T", b"P"] + [b"x"] * 20, pause=0.1)
     port = server.sockets[0].getsockname()[1]
     sender = WebhookSender(allow_local=True)

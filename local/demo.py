@@ -7,7 +7,7 @@ import httpx
 from sqlalchemy import create_engine
 
 from app.admin import create_company
-from app.config import get_settings
+from app.common.config import get_settings
 from local import simulate_invoicing
 
 

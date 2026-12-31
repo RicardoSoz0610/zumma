@@ -13,8 +13,8 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncEngine
 from starlette.middleware.base import RequestResponseEndpoint
 
-from app.db import create_engine, ping
-from app.errors import add_error_handlers, error_response, from_exception
+from app.common.db import create_engine, ping
+from app.common.errors import add_error_handlers, error_response, from_exception
 
 logger = logging.getLogger(__name__)
 

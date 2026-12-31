@@ -5,9 +5,9 @@ from fastapi import Depends
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import func, select
 
-from app.errors import ApiError
-from app.secrets import hash_api_key
-from app.service import Engine
+from app.common.credentials import hash_api_key
+from app.common.errors import ApiError
+from app.common.web import Engine
 
 bearer = HTTPBearer(auto_error=False, description="Your secret key")
 

@@ -6,7 +6,7 @@ from uuid import UUID, uuid4
 import pytest
 from sqlalchemy import insert, select
 
-from app.tables import companies, expenses
+from app.common.tables import companies, expenses
 
 START = datetime(2026, 12, 1, tzinfo=UTC)
 

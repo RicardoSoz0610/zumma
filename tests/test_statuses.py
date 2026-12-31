@@ -6,8 +6,8 @@ from uuid import UUID, uuid4
 import pytest
 from sqlalchemy import select, text
 
-import app.statuses
-from app.tables import companies, events, expenses
+import app.expenses.statuses
+from app.common.tables import companies, events, expenses
 
 INVOICED = {"status": "invoiced", "invoice_id": "inv_1"}
 FAILED = {
@@ -125,7 +125,7 @@ async def test_if_the_event_fails_the_status_does_not_change(
     owner, acme_api, invoicing, monkeypatch
 ):
     expense_id = await send(acme_api)
-    monkeypatch.setattr(app.statuses, "new_event", lambda expense: {"id": text("1/0")})
+    monkeypatch.setattr(app.expenses.statuses, "new_event", lambda expense: {"id": text("1/0")})
     assert (await invoicing.report(expense_id, PROCESSING)).status_code == 500
     async with owner.connect() as connection:
         assert await connection.scalar(select(expenses.c.status)) == "received"

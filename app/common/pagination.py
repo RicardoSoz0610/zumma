@@ -9,8 +9,8 @@ from uuid import UUID
 from sqlalchemy import ColumnElement, Row, Table, select, tuple_
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from app.errors import ApiError
-from app.schemas import ListParams
+from app.common.errors import ApiError
+from app.common.schemas import ListParams
 
 
 async def fetch_page(

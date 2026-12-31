@@ -5,11 +5,12 @@ from sqlalchemy import Row, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from app.db import company_transaction
-from app.errors import ApiError
-from app.pagination import fetch_page
-from app.schemas import ExpenseCreate, ExpenseListParams, parse_public_id
-from app.tables import expenses
+from app.common.db import company_transaction
+from app.common.errors import ApiError
+from app.common.ids import parse_public_id
+from app.common.pagination import fetch_page
+from app.common.tables import expenses
+from app.expenses.schemas import ExpenseCreate, ExpenseListParams
 
 # What makes a repeated `external_id` the same expense. `metadata` is only a note of the client.
 COMPARED = ("merchant", "amount", "currency", "date")

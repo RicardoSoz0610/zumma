@@ -65,10 +65,10 @@ curl localhost:8000/v1/events -H "Authorization: Bearer <api_key>"
 | Path | What it has |
 |---|---|
 | `app/api.py`, `app/internal.py`, `app/worker.py` | The three processes |
-| `app/expenses.py` | Intake without duplicates, and queries |
-| `app/statuses.py` | Status changes, saved together with their event |
-| `app/deliveries.py`, `app/webhooks.py` | Which webhook is due, and how it is signed and sent |
 | `app/admin.py` | Create clients, and create or revoke keys |
+| `app/expenses/` | Intake without duplicates, queries, and status changes saved with their event |
+| `app/webhooks/` | Events, which webhook is due, and how it is signed and sent |
+| `app/common/` | What both share: settings, database, API keys, errors and pagination |
 | `migrations/` | Tables, permissions of each role and Row-Level Security |
 | `local/` | The invoicing process, the client's server and the demo |
 | `tests/`, `e2e/` | Tests of each part, and of the whole system |

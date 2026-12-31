@@ -6,11 +6,12 @@ from uuid import uuid4
 from sqlalchemy import Row, func, insert, select, update
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from app.db import company_transaction
-from app.errors import ApiError
-from app.expenses import expense_missing
-from app.schemas import StatusChange, parse_public_id
-from app.tables import events, expenses
+from app.common.db import company_transaction
+from app.common.errors import ApiError
+from app.common.ids import parse_public_id
+from app.common.tables import events, expenses
+from app.expenses.schemas import StatusChange
+from app.expenses.service import expense_missing
 
 # Each status can only come after one other, so a status happens at most once per expense.
 PREVIOUS = {"processing": "received", "invoiced": "processing", "failed": "processing"}

@@ -8,9 +8,9 @@ import os
 import httpx
 from sqlalchemy import create_engine, select
 
-from app.config import get_settings
-from app.schemas import expense_public_id
-from app.tables import expenses
+from app.common.config import get_settings
+from app.common.ids import expense_public_id
+from app.common.tables import expenses
 
 
 def main() -> None:

@@ -12,7 +12,7 @@ from uuid import UUID
 from sqlalchemy import Row, case, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
-from app.tables import companies, events
+from app.common.tables import companies, events
 
 logger = logging.getLogger(__name__)
 

@@ -12,10 +12,10 @@ from sqlalchemy.ext.asyncio import create_async_engine
 
 from app.admin import create_company, create_key, revoke_key
 from app.api import app as api
-from app.config import get_settings
-from app.schemas import EARLIEST_MEXICO
-from app.secrets import decrypt
-from app.tables import api_keys, companies, expenses
+from app.common.config import get_settings
+from app.common.credentials import decrypt
+from app.common.tables import api_keys, companies, expenses
+from app.expenses.schemas import EARLIEST_MEXICO
 
 EXPENSE = {
     "external_id": "EXP-8841",

@@ -5,7 +5,7 @@ from uuid import UUID
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine, create_async_engine
 
-from app.config import get_settings
+from app.common.config import get_settings
 
 
 def create_engine() -> AsyncEngine:

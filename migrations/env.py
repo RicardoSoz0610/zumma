@@ -1,8 +1,8 @@
 from alembic import context
 from sqlalchemy import create_engine
 
-from app.config import get_settings
-from app.tables import metadata
+from app.common.config import get_settings
+from app.common.tables import metadata
 
 engine = create_engine(get_settings().database_url)
 with engine.connect() as connection:

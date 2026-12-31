@@ -12,10 +12,10 @@ from dotenv import dotenv_values
 from sqlalchemy import create_engine, insert, make_url, text
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
-from app import tables
 from app.admin import create_company
 from app.api import app as api
-from app.config import get_settings
+from app.common import tables
+from app.common.config import get_settings
 from app.internal import app as internal
 
 ENV = {**dotenv_values(".env"), **os.environ}

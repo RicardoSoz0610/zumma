@@ -4,12 +4,14 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query, Response
 
-from app.auth import CompanyId
-from app.errors import ErrorBody
-from app.events import list_events
-from app.expenses import create_expense, get_expense, list_expenses
-from app.schemas import Event, EventListParams, Expense, ExpenseCreate, ExpenseListParams, Page
-from app.service import Engine, create_service
+from app.common.auth import CompanyId
+from app.common.errors import ErrorBody
+from app.common.schemas import Page
+from app.common.web import Engine, create_service
+from app.expenses.schemas import Expense, ExpenseCreate, ExpenseListParams
+from app.expenses.service import create_expense, get_expense, list_expenses
+from app.webhooks.events import list_events
+from app.webhooks.schemas import Event, EventListParams
 
 router = APIRouter(prefix="/v1", responses={"4XX": {"model": ErrorBody}})
 

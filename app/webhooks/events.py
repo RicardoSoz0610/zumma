@@ -4,10 +4,11 @@ from uuid import UUID
 from sqlalchemy import Row
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from app.db import company_transaction
-from app.pagination import fetch_page
-from app.schemas import EventListParams, parse_public_id
-from app.tables import events
+from app.common.db import company_transaction
+from app.common.ids import parse_public_id
+from app.common.pagination import fetch_page
+from app.common.tables import events
+from app.webhooks.schemas import EventListParams
 
 
 async def list_events(

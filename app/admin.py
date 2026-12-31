@@ -11,9 +11,9 @@ from uuid import UUID, uuid4
 
 from sqlalchemy import Connection, create_engine, func, insert, update
 
-from app.config import get_settings
-from app.secrets import encrypt, hash_api_key, new_api_key, new_webhook_secret
-from app.tables import api_keys, companies
+from app.common.config import get_settings
+from app.common.credentials import encrypt, hash_api_key, new_api_key, new_webhook_secret
+from app.common.tables import api_keys, companies
 
 
 def check_webhook_url(url: str) -> None:

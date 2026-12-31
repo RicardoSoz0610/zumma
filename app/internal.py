@@ -2,10 +2,10 @@
 
 from fastapi import APIRouter
 
-from app.errors import ErrorBody
-from app.schemas import Expense, StatusChange
-from app.service import Engine, create_service
-from app.statuses import change_status
+from app.common.errors import ErrorBody
+from app.common.web import Engine, create_service
+from app.expenses.schemas import Expense, StatusChange
+from app.expenses.statuses import change_status
 
 router = APIRouter(prefix="/internal/v1", responses={"4XX": {"model": ErrorBody}})
 

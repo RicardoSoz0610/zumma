@@ -5,7 +5,7 @@ import secrets
 
 from cryptography.fernet import Fernet
 
-from app.config import get_settings
+from app.common.config import get_settings
 
 
 def new_api_key() -> str:
