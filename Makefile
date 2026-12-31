@@ -9,7 +9,9 @@ help: ## Show the commands
 
 up: .env ## Start everything
 	docker compose build api
-	docker compose up --detach --wait
+	docker compose up --detach --wait db
+	docker compose run --rm migrate
+	docker compose up --detach --wait api internal worker
 
 down: ## Stop everything and keep the data
 	docker compose down
