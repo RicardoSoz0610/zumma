@@ -1,0 +1,51 @@
+name: zumma-expenses
+
+# One image for the three processes. `make up` builds it once, through `api`.
+x-app: &app
+  image: zumma-expenses
+  pull_policy: never
+  environment:
+    DATABASE_URL: postgresql+psycopg://zumma:${POSTGRES_PASSWORD}@db:5432/zumma
+  depends_on:
+    db:
+      condition: service_healthy
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: zumma
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: zumma
+    ports: ["127.0.0.1:5440:5432"]
+    volumes: ["db-data:/var/lib/postgresql/data"]
+    healthcheck:
+      # Over TCP: the first start runs a temporary server that only listens on a socket.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "zumma"]
+      interval: 1s
+      timeout: 3s
+      retries: 30
+
+  api:
+    <<: *app
+    build: .
+    command: uvicorn app.api:app --host 0.0.0.0 --port 8000
+    ports: ["127.0.0.1:8000:8000"]
+    healthcheck: &http-health
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 2s
+      timeout: 5s
+      retries: 15
+
+  internal:
+    <<: *app
+    command: uvicorn app.internal:app --host 0.0.0.0 --port 8000
+    ports: ["127.0.0.1:8001:8000"]
+    healthcheck: *http-health
+
+  worker:
+    <<: *app
+    command: python -m app.worker
+
+volumes:
+  db-data:

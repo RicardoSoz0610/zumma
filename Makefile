@@ -1,0 +1,34 @@
+.DEFAULT_GOAL := help
+.PHONY: help up down clean logs test smoke lint
+
+help: ## Show the commands
+	@grep -E '^[a-z0-9]+:.*##' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "make %-8s %s\n", $$1, $$2}'
+
+.env:
+	cp .env.example .env
+
+up: .env ## Start everything
+	docker compose build api
+	docker compose up --detach --wait
+
+down: ## Stop everything and keep the data
+	docker compose down
+
+clean: ## Stop everything and delete the data
+	docker compose down --volumes
+
+logs: ## Follow the logs
+	docker compose logs --follow
+
+test: .env ## Run all the tests against a real PostgreSQL
+	docker compose up --detach --wait db
+	uv run pytest
+
+smoke: ## Check that the running services answer
+	curl --fail --silent --show-error http://localhost:8000/health && echo " api"
+	curl --fail --silent --show-error http://localhost:8001/health && echo " internal"
+	docker compose ps --status running --services | grep -qx worker && echo "running worker"
+
+lint: ## Check style
+	uv run ruff check .
+	uv run ruff format --check .
