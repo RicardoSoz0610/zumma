@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from uuid import UUID, uuid4
 
 from sqlalchemy import Row, select
@@ -6,7 +7,8 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 
 from app.db import company_transaction
 from app.errors import ApiError
-from app.schemas import ExpenseCreate
+from app.pagination import fetch_page
+from app.schemas import ExpenseCreate, ExpenseListParams, parse_public_id
 from app.tables import expenses
 
 # What makes a repeated `external_id` the same expense. `metadata` is only a note of the client.
@@ -51,3 +53,32 @@ async def create_expense(
             type="idempotency_error",
         )
     return original, False
+
+
+async def get_expense(engine: AsyncEngine, company_id: UUID, public_id: str) -> Row:
+    async with company_transaction(engine, company_id) as connection:
+        expense = (
+            await connection.execute(
+                select(expenses).where(
+                    expenses.c.company_id == company_id,
+                    expenses.c.id == parse_public_id("exp", public_id),
+                )
+            )
+        ).one_or_none()
+    if expense is None:
+        # The same answer for an expense of another company, so we don't reveal that it exists.
+        raise ApiError(404, "resource_missing", "There is no expense with this id.")
+    return expense
+
+
+async def list_expenses(
+    engine: AsyncEngine, company_id: UUID, params: ExpenseListParams
+) -> tuple[Sequence[Row], bool]:
+    filters = []
+    if params.status is not None:
+        filters.append(expenses.c.status == params.status)
+    if params.external_id is not None:
+        filters.append(expenses.c.external_id == params.external_id)
+    after = parse_public_id("exp", params.starting_after or "")
+    async with company_transaction(engine, company_id) as connection:
+        return await fetch_page(connection, expenses, company_id, params, after, filters)

@@ -7,6 +7,7 @@ from uuid import UUID
 
 from pydantic import (
     AfterValidator,
+    AwareDatetime,
     BaseModel,
     BeforeValidator,
     ConfigDict,
@@ -93,5 +94,34 @@ class Expense(BaseModel):
         return cls(**values | {"id": expense_public_id(row.id), "created": row.created_at})
 
 
+class ListParams(BaseModel):
+    """An unknown filter is an error. Ignoring it would return everything."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    limit: Annotated[int, Field(ge=1, le=100)] = 10
+    starting_after: str | None = None
+    created_gte: Annotated[AwareDatetime | None, Field(alias="created[gte]")] = None
+    created_lt: Annotated[AwareDatetime | None, Field(alias="created[lt]")] = None
+
+
+class ExpenseListParams(ListParams):
+    status: Status | None = None
+    external_id: Text | None = None
+
+
+class Page[Item](BaseModel):
+    object: Literal["list"] = "list"
+    url: str
+    has_more: bool
+    data: list[Item]
+
+
 def expense_public_id(expense_id: UUID) -> str:
     return f"exp_{expense_id.hex}"
+
+
+def parse_public_id(prefix: str, value: str) -> UUID | None:
+    """None if we could never have created this ID."""
+    match = re.fullmatch(rf"{prefix}_([0-9a-f]{{32}})", value)
+    return UUID(match[1]) if match else None

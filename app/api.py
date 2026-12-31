@@ -1,11 +1,13 @@
 """Public service. The only one that clients can reach."""
 
-from fastapi import APIRouter, Response
+from typing import Annotated
+
+from fastapi import APIRouter, Query, Response
 
 from app.auth import CompanyId
 from app.errors import ErrorBody
-from app.expenses import create_expense
-from app.schemas import Expense, ExpenseCreate
+from app.expenses import create_expense, get_expense, list_expenses
+from app.schemas import Expense, ExpenseCreate, ExpenseListParams, Page
 from app.service import Engine, create_service
 
 router = APIRouter(prefix="/v1", responses={"4XX": {"model": ErrorBody}})
@@ -22,6 +24,19 @@ async def post_expense(
     row, created = await create_expense(engine, company_id, data)
     response.status_code = 201 if created else 200
     return Expense.from_row(row)
+
+
+@router.get("/expenses")
+async def get_expenses(
+    company_id: CompanyId, engine: Engine, params: Annotated[ExpenseListParams, Query()]
+) -> Page[Expense]:
+    rows, has_more = await list_expenses(engine, company_id, params)
+    return Page(url="/v1/expenses", has_more=has_more, data=[Expense.from_row(row) for row in rows])
+
+
+@router.get("/expenses/{expense_id}")
+async def get_one_expense(company_id: CompanyId, engine: Engine, expense_id: str) -> Expense:
+    return Expense.from_row(await get_expense(engine, company_id, expense_id))
 
 
 app = create_service("Expenses API")

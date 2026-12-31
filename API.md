@@ -125,7 +125,7 @@ Expenses cannot be edited. If one is `failed`, send it again with the correct da
 |---|---|
 | `status` | Only expenses in this status |
 | `external_id` | Find an expense by your own ID |
-| `created[gte]`, `created[lt]` | Only expenses received in this range |
+| `created[gte]`, `created[lt]` | Only expenses received in this range. For example `created[gte]=2026-12-31T00:00:00Z` |
 | `limit` | 1 to 100. Default 10 |
 | `starting_after` | Last `id` of the previous page |
 
@@ -138,7 +138,7 @@ Expenses cannot be edited. If one is `failed`, send it again with the correct da
 }
 ```
 
-Newest first. To get the next page, send the last `id` as `starting_after`. Stop when `has_more` is `false`.
+Newest first. An unknown parameter is rejected, so a typo never returns the wrong expenses. To get the next page, send the last `id` as `starting_after`. Stop when `has_more` is `false`.
 
 ### List events
 
