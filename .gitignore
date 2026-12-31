@@ -1,0 +1,20 @@
+# Reference documents, not part of the deliverable
+CHALLENGE.md
+PROFILE.md
+PLAN.md
+
+# Secrets
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# macOS and editors
+.DS_Store
+.idea/
+.vscode/
