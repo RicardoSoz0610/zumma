@@ -301,14 +301,14 @@ We add these only when a metric asks for them:
 
 ## Launch plan
 
-Four weeks from today is January 28, right before the month-end peak. So the client must be live with real traffic **before** that week.
+Four weeks from today is January 28, right before the month-end peak. So the client must be live with all its traffic **before** that week.
 
 | Week | Result |
 |---|---|
 | 1 (Jan 4) | Intake, queries and company isolation in staging |
-| 2 (Jan 11) | Webhooks. The client starts integrating against staging |
-| 3 (Jan 18) | Load test at 10 times the first client's peak, restore test, alerts. Pilot in production with a small share of expenses |
-| 4 (Jan 25) | All traffic, if the pilot had no lost, duplicated or stuck expenses |
+| 2 (Jan 11) | Webhooks. The client integrates against staging. Load test at 10 times the first client's peak, restore test, alerts |
+| 3 (Jan 18) | Monday: pilot in production with a small share of expenses. Thursday, Jan 21: all traffic, if the pilot had no lost, duplicated or stuck expenses |
+| 4 (Jan 25) | No releases. We watch the first month-end peak |
 
 If the pilot fails, we keep it small through month end and open fully in February. A late launch is better than wrong fiscal data.
 
