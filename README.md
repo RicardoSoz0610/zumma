@@ -12,8 +12,8 @@ Companies send us their employees' expenses, and we tell them when each one is i
 With Docker running:
 
 ```bash
-git clone <repository-url> expense-intake
-cd expense-intake
+git clone https://github.com/RicardoSoz0610/zumma.git
+cd zumma
 make up      # Starts everything
 make demo    # Shows the whole flow by itself, in about 1 minute
 ```
